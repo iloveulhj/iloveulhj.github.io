@@ -1,0 +1,6 @@
+---
+import Base from '../layouts/Base.astro';
+import {sections,articles} from '../lib/catalog';
+const posts=await articles();
+---
+<Base title="Home"><h1>Engineering Atlas</h1><p>백엔드 시스템의 설계 결정, 기술 지식과 실험 기록.</p><h2>주제별 탐색</h2><div class="gridlist">{sections.slice(1).map(s=><a class="tile" href={'/'+s.slug+'/'}><strong>{s.name}</strong><p>{s.desc}</p></a>)}</div><div class="row"><h2>최근 글</h2><a href="/articles/">전체 글 →</a></div>{posts.length?posts.slice(0,5).map(p=><p><a href={'/articles/'+p.id+'/'}>{p.data.title}</a></p>):<p class="empty">아직 발행한 글이 없습니다.</p>}</Base>

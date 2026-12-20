@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import {sections,articles} from '../lib/catalog';
+export function getStaticPaths(){return sections.map(s=>({params:{section:s.slug},props:{s}}))}
+const {s}=Astro.props;
+const posts=(await articles()).filter(p=>s.slug==='articles'||p.data.section===s.slug);
+---
+<Base title={s.name}><h1>{s.name}</h1><p>{s.desc}</p>{posts.length>0&&<div class="filters"><input type="search" placeholder="본문과 제목 검색" aria-label="본문과 제목 검색"/><select aria-label="카테고리"><option value="">모든 카테고리</option>{[...new Set(posts.map(p=>p.data.category))].sort().map(c=><option>{c}</option>)}</select><select aria-label="태그"><option value="">모든 태그</option>{[...new Set(posts.flatMap(p=>p.data.tags))].sort().map(t=><option>{t}</option>)}</select></div>}<div class="gridlist">{posts.map(p=><a class="tile" data-id={p.id} data-category={p.data.category} data-tags={JSON.stringify(p.data.tags)} href={'/articles/'+p.id+'/'}><small>{p.data.date.toISOString().slice(0,10)} · {p.data.stage??p.data.category}</small><strong lang={p.data.lang}>{p.data.title}</strong><p>{p.data.description}</p></a>)}</div><p class="empty" aria-live="polite" hidden={posts.length>0}>{posts.length?'검색 결과가 없습니다.':'아직 발행한 글이 없습니다.'}</p></Base>
+<script>
+const input=document.querySelector<HTMLInputElement>('input[type=search]');
+if(input){
+ const [category,tag]=document.querySelectorAll('select');
+ const cards=[...document.querySelectorAll<HTMLElement>('[data-id]')];
+ let index:Record<string,string>|undefined;
+ let request:Promise<Record<string,string>>|undefined;
+ async function filter(){
+   if(input!.value.trim()&&!index){
+     request??=fetch('/search.json').then(r=>{if(!r.ok)throw Error();return r.json()});
+     try{index=await request}catch{request=undefined;const status=document.querySelector<HTMLElement>('.empty')!;status.hidden=false;status.textContent='검색 데이터를 불러오지 못했습니다. 다시 시도해 주세요.';return}
+   }
+   const query=input!.value.trim().toLowerCase();
+   for(const card of cards){const d=card.dataset;card.hidden=!(index?.[d.id!]??'').includes(query)||!!category.value&&d.category!==category.value||!!tag.value&&!JSON.parse(d.tags!).includes(tag.value)}
+   const status=document.querySelector<HTMLElement>('.empty')!;status.textContent='검색 결과가 없습니다.';status.hidden=cards.some(c=>!c.hidden);
+ }
+ input.oninput=filter;category.onchange=filter;tag.onchange=filter;
+}
+</script>
