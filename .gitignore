@@ -54,3 +54,17 @@ dist/
 .astro/
 test-results/
 playwright-report/
+
+# Local AI workspace and private editorial records
+/AGENTS.md
+/.codex/
+/.agents/
+/notion-coverage*
+/.notion/
+/notion-export/
+
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
