@@ -21,3 +21,6 @@ body{background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,sans-serif;ov
   .prose table { table-layout: fixed; }
   .prose table :is(td, th):first-child { width: 25%; }
 }
+@media (min-width: 980px) {
+  .gridlist { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
