@@ -21,6 +21,27 @@ body{background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,sans-serif;ov
   .prose table { table-layout: fixed; }
   .prose table :is(td, th):first-child { width: 25%; }
 }
+
+#theme {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--accent);
+  box-shadow: 0 2px 5px #102f4910;
+}
+#theme:hover { border-color: currentColor; }
+:root:not([data-theme=dark]) #theme .sun,
+:root[data-theme=dark] #theme .moon { display: none; }
+:root[data-theme=dark] #theme { color: #ffce75; }
+@media (prefers-reduced-motion: no-preference) {
+  #theme svg { transition: transform .2s ease; }
+  #theme:hover svg { transform: rotate(-15deg); }
+  #theme:active svg { transform: scale(.89); }
+}
 @media (min-width: 980px) {
   .gridlist { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

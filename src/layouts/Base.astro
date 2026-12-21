@@ -5,9 +5,21 @@ const {title,description='백엔드 시스템 설계와 실험을 기록하는 �
 const menu=[{slug:'',name:'Home'},...sections,{slug:'about',name:'About'}];
 ---
 <!doctype html><html lang={lang}><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><meta name="description" content={description}/><title>{title} · Engineering Atlas</title><script is:inline>try{document.documentElement.dataset.theme=localStorage.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}</script></head>
-<body><a class="skip" href="#main">본문으로 이동</a><header><a class="brand" href="/"><span aria-hidden="true">▦</span> Engineering Atlas</a><button id="theme" aria-label="다크 모드">다크 모드</button></header><div class="shell"><nav aria-label="사이트 메뉴">{menu.map(m=><a href={'/'+(m.slug?m.slug+'/':'')} aria-current={Astro.url.pathname.split('/')[1]===m.slug?'page':undefined}>{m.name}</a>)}</nav><main id="main"><slot/></main></div><footer>Engineering Atlas · iloveulhj</footer>
+<body><a class="skip" href="#main">본문으로 이동</a><header><a class="brand" href="/"><span aria-hidden="true">▦</span> Engineering Atlas</a><button id="theme" type="button" aria-label="다크 모드">
+  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path class="moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>
+    <g class="sun">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+    </g>
+  </svg>
+</button></header><div class="shell"><nav aria-label="사이트 메뉴">{menu.map(m=><a href={'/'+(m.slug?m.slug+'/':'')} aria-current={Astro.url.pathname.split('/')[1]===m.slug?'page':undefined}>{m.name}</a>)}</nav><main id="main"><slot/></main></div><footer>Engineering Atlas · iloveulhj</footer>
 <script>
 const button=document.querySelector<HTMLButtonElement>('#theme')!;
-function update(){button.setAttribute('aria-pressed',String(document.documentElement.dataset.theme==='dark'))}
+function update(){
+  const dark = document.documentElement.dataset.theme === 'dark';
+  button.setAttribute('aria-pressed', String(dark));
+  button.title = dark ? '라이트 모드로 전환' : '다크 모드로 전환';
+}
 button.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.theme=t}catch{}update()};update();
 </script></body></html>
