@@ -1,6 +1,6 @@
 ---
 title: "주문 한 건이 재고 요청 아홉 건으로 늘어나는 과정"
-description: "재시도 횟수와 시간의 상한을 계산하고 재고 차감 뒤 응답이 끊겼을 때 중복을 막는 규칙을 설계한다."
+description: "재시도 횟수와 시간의 상한을 계산하고, 응답이 끊긴 뒤 재고가 두 번 줄어드는 조건을 Python과 SQLite로 재현한다."
 date: 2026-12-21
 category: 분산 시스템
 tags: [API, 멱등성, 복구]
@@ -33,6 +33,50 @@ section: knowledge
 | 다른 상품이나 수량 | 충돌을 알리고 차감하지 않는다. |
 
 차감과 완료 표시 사이에서 프로세스가 멈출 수도 있다. 두 기록을 한 트랜잭션에 묶을 수 없다면 진행 중이라는 표시만 보고 다시 차감하지 않는다. 먼저 실제 재고 변동 내역과 대조한다. 중복 판별 기록은 늦게 도착하는 메시지와 수동 재처리 기간까지 고려해 보관한다.
+
+## 재고 10개로 중복 차감을 재현한다
+
+다음 코드는 Python 3 표준 라이브러리만 사용한다. 재고 서버 역할을 하는 SQLite에 차감 기록과 잔량을 함께 저장한다. 첫 호출에서는 커밋을 끝낸 뒤에만 예외를 발생시킨다. 호출자는 응답을 잃었지만 서버 쪽 데이터는 남은 상황이다.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript('''
+CREATE TABLE stock (qty INTEGER NOT NULL);
+INSERT INTO stock VALUES (10);
+CREATE TABLE debit (op TEXT PRIMARY KEY, qty INTEGER NOT NULL);
+''')
+
+def reserve(op, qty, lose_reply=False):
+    if qty <= 0:
+        raise ValueError("invalid quantity")
+    with db:
+        result = db.execute(
+            "INSERT OR IGNORE INTO debit VALUES (?, ?)", (op, qty)
+        )
+        if result.rowcount == 1:
+            changed = db.execute(
+                "UPDATE stock SET qty = qty - ? WHERE qty >= ?", (qty, qty)
+            )
+            if changed.rowcount != 1:
+                raise ValueError("insufficient stock")
+        elif db.execute("SELECT qty FROM debit WHERE op=?", (op,)).fetchone() != (qty,):
+            raise ValueError("conflicting request")
+    if lose_reply:
+        raise TimeoutError()
+
+try:
+    reserve("A", 2, lose_reply=True)
+except TimeoutError:
+    reserve("A", 2)
+
+print(db.execute("SELECT qty FROM stock").fetchone()[0])
+```
+
+결과는 8이다. 두 번째 호출의 ID만 B로 바꾸면 6이 된다. 서버에는 각각 유효한 두 작업으로 보이기 때문이다. 반대로 ID는 A로 유지하고 두 번째 수량만 3으로 바꾸면 충돌 예외가 발생한다.
+
+이 예제는 한 상품과 한 연결에서 순차 처리한다. 첫 요청이 아직 진행 중일 때의 잠금 대기, 서버 재시작 뒤의 복구, 여러 저장소에 걸친 처리는 검증하지 않는다. 특히 수동 도구가 새 ID를 발급하는지는 이 함수만 시험해서는 알 수 없다.
 
 ## 자동 재시도와 수동 재처리를 같은 시험에 넣는다
 
